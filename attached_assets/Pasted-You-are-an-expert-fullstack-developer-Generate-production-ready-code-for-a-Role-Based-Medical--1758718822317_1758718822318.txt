@@ -1,0 +1,75 @@
+You are an expert fullstack developer.  
+Generate production-ready code for a **Role-Based Medical Chatbot Web Application** with the following details:
+
+---
+
+### 📌 Project Description
+I am building a role-based **Medical Chatbot** using Retrieval-Augmented Generation (RAG).  
+The dataset contains medical records in CSV format with these columns:
+- **Description**: text about the case
+- **Doctor**: doctor-related notes
+- **Patient**: patient-related notes
+- **Status**: condition status
+
+There are **8 user roles**:
+1. Patient  
+2. Doctor  
+3. Researcher  
+4. Student  
+5. Pharmacist  
+6. Nurse  
+7. Insurance Agent  
+8. Caregiver  
+
+The chatbot must:
+1. Let the user choose their **role**.  
+2. Retrieve the most relevant documents for that role using **FAISS embeddings**.  
+3. Generate responses using the **Hippomistral model** (`emrecanacikgoz/hippomistral`) from Hugging Face.  
+4. Use **SentenceTransformers (`all-MiniLM-L6-v2`)** for embeddings.
+
+---
+
+### ⚙️ Backend Requirements
+- Framework: **FastAPI** (preferred).  
+- Load dataset and build **separate FAISS indexes per role** (so retrieval is role-specific).  
+- Integrate with Hugging Face model (`AutoModelForCausalLM`, `AutoTokenizer`).  
+- Expose REST API endpoints:  
+  - `POST /chat` → takes `{role: "one of the 8 roles", query: "..."}` and returns chatbot response.  
+  - `GET /health` → for health check.  
+- Use RAG: retrieve top 3 documents for the given role and insert into prompt.  
+- Use `accelerate` for device placement (CPU/GPU).  
+
+---
+
+### 🎨 Frontend Requirements
+- Framework: **React** (or Next.js).  
+- Build a **chat interface**:  
+  - Left/top: dropdown (or segmented buttons) with **8 roles**.  
+  - Main area: chat window with messages (user on right, bot on left).  
+  - Input box with "Send" button.  
+- Show loading indicator while waiting for backend.  
+- Use **Tailwind CSS** for styling (clean, modern design).  
+- Call backend API `/chat` with `{role, query}`.  
+
+---
+
+### 🔗 Integration
+- Backend runs on `http://localhost:8000`.  
+- Frontend calls backend using `fetch` or `axios`.  
+- Enable CORS in FastAPI.  
+
+---
+
+### ✅ Deliverables
+- `backend/` folder with FastAPI code (`main.py`, requirements.txt).  
+- `frontend/` folder with React/Next.js code.  
+- Instructions to run both:  
+  - Backend: `uvicorn main:app --reload`  
+  - Frontend: `npm install && npm start`  
+
+---
+
+### 🔒 Extra
+- Write **modular code** (routes, services).  
+- Provide **Dockerfile** for backend.  
+- Make UI **mobile responsive**.  
