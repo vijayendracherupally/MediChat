@@ -1,6 +1,6 @@
 import { storage } from "../storage";
 import { type InsertMedicalRecord } from "@shared/schema";
-// import { createEmbedding } from "./rag"; // Commented out until model is synced
+import { createEmbedding } from "./rag";
 
 export interface CSVMedicalRecord {
   Description: string;
@@ -28,10 +28,10 @@ export class CSVProcessor {
         try {
           const createdRecord = await storage.createMedicalRecord(record);
           
-          // TODO: Generate and store embedding once model is synced
-          // const combinedText = `${record.description} ${record.doctor} ${record.patient} ${record.status}`;
-          // const embedding = await createEmbedding(combinedText);
-          // await storage.updateMedicalRecordEmbedding(createdRecord.id, JSON.stringify(embedding));
+          // Generate and store embedding
+          const combinedText = `${record.description} ${record.doctor} ${record.patient} ${record.status}`;
+          const embedding = await createEmbedding(combinedText);
+          await storage.updateMedicalRecordEmbedding(createdRecord.id, JSON.stringify(embedding));
           
           console.log(`Processed medical record: ${createdRecord.id}`);
         } catch (error) {
@@ -80,10 +80,10 @@ export class CSVProcessor {
       try {
         const createdRecord = await storage.createMedicalRecord(record);
         
-        // TODO: Generate and store embedding once model is synced
-        // const combinedText = `${record.description} ${record.doctor} ${record.patient} ${record.status}`;
-        // const embedding = await createEmbedding(combinedText);
-        // await storage.updateMedicalRecordEmbedding(createdRecord.id, JSON.stringify(embedding));
+        // Generate and store embedding
+        const combinedText = `${record.description} ${record.doctor} ${record.patient} ${record.status}`;
+        const embedding = await createEmbedding(combinedText);
+        await storage.updateMedicalRecordEmbedding(createdRecord.id, JSON.stringify(embedding));
         
         console.log(`Initialized sample record: ${createdRecord.id}`);
       } catch (error) {

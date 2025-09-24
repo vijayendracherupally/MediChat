@@ -1,5 +1,6 @@
-import { type User, type InsertUser, type MedicalRecord, type InsertMedicalRecord, type ChatSession, type InsertChatSession, type ChatMessage, type InsertChatMessage, type MedicalRole } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { type User, type InsertUser, type MedicalRecord, type InsertMedicalRecord, type ChatSession, type InsertChatSession, type ChatMessage, type InsertChatMessage, type MedicalRole, users, medicalRecords, chatSessions, chatMessages } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -20,102 +21,69 @@ export interface IStorage {
   getChatMessages(sessionId: string): Promise<ChatMessage[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private medicalRecords: Map<string, MedicalRecord>;
-  private chatSessions: Map<string, ChatSession>;
-  private chatMessages: Map<string, ChatMessage>;
-
-  constructor() {
-    this.users = new Map();
-    this.medicalRecords = new Map();
-    this.chatSessions = new Map();
-    this.chatMessages = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
   async getMedicalRecords(): Promise<MedicalRecord[]> {
-    return Array.from(this.medicalRecords.values());
+    return await db.select().from(medicalRecords);
   }
 
   async getMedicalRecordsByRole(role: MedicalRole): Promise<MedicalRecord[]> {
     // For now, return all records as role-specific filtering will be handled by RAG
-    return Array.from(this.medicalRecords.values());
+    return await db.select().from(medicalRecords);
   }
 
   async createMedicalRecord(insertRecord: InsertMedicalRecord): Promise<MedicalRecord> {
-    const id = randomUUID();
-    const record: MedicalRecord = {
-      id,
-      description: insertRecord.description,
-      doctor: insertRecord.doctor || null,
-      patient: insertRecord.patient || null,
-      status: insertRecord.status || null,
-      embedding: null,
-      createdAt: new Date(),
-    };
-    this.medicalRecords.set(id, record);
+    const [record] = await db.insert(medicalRecords).values(insertRecord).returning();
     return record;
   }
 
   async updateMedicalRecordEmbedding(id: string, embedding: string): Promise<void> {
-    const record = this.medicalRecords.get(id);
-    if (record) {
-      record.embedding = embedding;
-      this.medicalRecords.set(id, record);
-    }
+    await db.update(medicalRecords)
+      .set({ embedding })
+      .where(eq(medicalRecords.id, id));
   }
 
   async createChatSession(insertSession: InsertChatSession): Promise<ChatSession> {
-    const id = randomUUID();
-    const session: ChatSession = {
-      ...insertSession,
-      id,
-      createdAt: new Date(),
-    };
-    this.chatSessions.set(id, session);
+    const [session] = await db.insert(chatSessions).values(insertSession).returning();
     return session;
   }
 
   async getChatSession(id: string): Promise<ChatSession | undefined> {
-    return this.chatSessions.get(id);
+    const [session] = await db.select().from(chatSessions).where(eq(chatSessions.id, id));
+    return session || undefined;
   }
 
   async createChatMessage(insertMessage: InsertChatMessage): Promise<ChatMessage> {
-    const id = randomUUID();
-    const message: ChatMessage = {
-      id,
+    const messageData = {
       role: insertMessage.role,
       content: insertMessage.content,
-      sessionId: insertMessage.sessionId || null,
-      relevantDocs: insertMessage.relevantDocs as string[] | null,
-      timestamp: new Date(),
+      sessionId: insertMessage.sessionId,
+      relevantDocs: Array.isArray(insertMessage.relevantDocs) ? insertMessage.relevantDocs : null,
     };
-    this.chatMessages.set(id, message);
+    const [message] = await db.insert(chatMessages).values(messageData).returning();
     return message;
   }
 
   async getChatMessages(sessionId: string): Promise<ChatMessage[]> {
-    return Array.from(this.chatMessages.values())
-      .filter(message => message.sessionId === sessionId)
-      .sort((a, b) => (a.timestamp?.getTime() || 0) - (b.timestamp?.getTime() || 0));
+    return await db.select()
+      .from(chatMessages)
+      .where(eq(chatMessages.sessionId, sessionId))
+      .orderBy(chatMessages.timestamp);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
